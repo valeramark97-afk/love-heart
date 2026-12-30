@@ -1,104 +1,183 @@
-import math
-import random
-from PIL import Image, ImageDraw, ImageFont
 
-WIDTH, HEIGHT = 1080, 1350
-BG_COLOR = (0, 0, 0)
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>For You ❤️</title>
+<style>
+* { box-sizing: border-box; }
 
-PHRASES = [
-    "I love you", "Я тебя люблю", "Я тебе кохаю", "Je t'aime",
-    "Ich liebe dich", "Ti amo", "Eu te amo", "Seni seviyorum",
-    "Kocham cię", "Ik hou van jou", "Jag älskar dig", "Anh yêu em",
-    "Aku cinta kamu", "Σ' αγαπώ", "愛してる", "我爱你",
-    "사랑해", "ฉันรักเธอ", "मैं तुमसे प्यार करता हूँ",
-]
+body {
+  margin: 0;
+  background: #000;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  font-family: Arial, sans-serif;
+}
 
-PALETTE = [
-    (155, 38, 38),   # тёмно-красный
-    (190, 52, 48),   # приглушённый алый
-    (120, 32, 32),   # бордовый
-    (150, 132, 122), # серо-бежевый
-    (115, 105, 100), # тёмно-серый
-]
+main {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
 
-def inside_heart(nx: float, ny: float) -> bool:
-    """
-    nx, ny — нормализованные координаты примерно в диапазоне [-1.3, 1.3].
-    ny направлена вверх для формулы, поэтому инвертируем Y при вызове.
-    """
-    x = nx * 1.15
-    y = ny * 1.15 + 0.15
-    a = x * x + y * y - 1.0
-    return (a * a * a - x * x * (y ** 3)) <= 0.0
+canvas {
+  width: min(100vw, 650px);
+  height: auto;
+  max-height: 78vh;
+}
 
-def load_font(size: int):
-    # Подставьте путь к шрифту с поддержкой кириллицы/CJK/Indic/Thai при необходимости
-    candidates = [
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-        "C:/Windows/Fonts/arial.ttf",
-        "/System/Library/Fonts/Supplemental/Arial Unicode.ttf",
-    ]
-    for path in candidates:
-        try:
-            return ImageFont.truetype(path, size=size)
-        except OSError:
-            continue
-    return ImageFont.load_default()
+button {
+  margin-top: 12px;
+  padding: 14px 42px;
+  border: 1px solid #963030;
+  border-radius: 40px;
+  background: #190707;
+  color: #be3430;
+  font-size: 16px;
+  letter-spacing: 2px;
+  box-shadow: 0 0 20px #4d1010;
+}
+</style>
+</head>
+<body>
+<main>
+<canvas id="heart" width="1080" height="1350"></canvas>
+<button id="start">START ❤️</button>
+</main>
 
-def make_heart(seed: int = 42, output_path: str = "heart_love.png"):
-    rng = random.Random(seed)
-    img = Image.new("RGB", (WIDTH, HEIGHT), BG_COLOR)
-    draw = ImageDraw.Draw(img)
+<script>
+const canvas = document.getElementById("heart");
+const ctx = canvas.getContext("2d");
 
-    font_size = 22
-    font = load_font(font_size)
-    line_step = int(font_size * 1.45)
+const W = 1080;
+const H = 1350;
 
-    cx, cy = WIDTH / 2, HEIGHT * 0.48
-    scale_x = WIDTH * 0.42
-    scale_y = HEIGHT * 0.36
+const phrases = [
+"I love you", "Я тебя люблю", "Я тебе кохаю",
+"Je t'aime", "Ich liebe dich", "Ti amo",
+"Eu te amo", "Seni seviyorum", "Kocham cię",
+"Ik hou van jou", "Jag älskar dig",
+"Anh yêu em", "Aku cinta kamu",
+"Σ' αγαπώ", "愛してる", "我爱你",
+"사랑해", "ฉันรักเธ"
+];
 
-    y = HEIGHT * 0.16
-    while y < HEIGHT * 0.86:
-        phrase = rng.choice(PHRASES)
-        bbox = draw.textbbox((0, 0), phrase, font=font)
-        text_w = bbox[2] - bbox[0]
+const colors = [
+"#9b2626", "#be3430", "#782020",
+"#96847a", "#736964"
+];
 
-        # Ищем непрерывные горизонтальные сегменты внутри сердца на текущей строке
-        segments = []
-        in_seg = False
-        seg_start = 0
-        step_x = 12
-        for x in range(int(WIDTH * 0.08), int(WIDTH * 0.92), step_x):
-            nx = (x - cx) / scale_x
-            ny = -(y - cy) / scale_y
-            ok = inside_heart(nx, ny)
-            if ok and not in_seg:
-                in_seg = True
-                seg_start = x
-            elif not ok and in_seg:
-                in_seg = False
-                segments.append((seg_start, x))
-        if in_seg:
-            segments.append((seg_start, int(WIDTH * 0.92)))
+let words = [];
+let startTime = null;
 
-        for start_x, end_x in segments:
-            seg_w = end_x - start_x
-            if seg_w < text_w * 0.7:
-                continue
-            x = start_x + rng.randint(0, max(1, int(seg_w - text_w)))
-            while x + text_w <= end_x:
-                color = rng.choice(PALETTE)
-                draw.text((x, y), phrase, fill=color, font=font)
-                phrase = rng.choice(PHRASES)
-                bbox = draw.textbbox((0, 0), phrase, font=font)
-                text_w = bbox[2] - bbox[0]
-                x += text_w + rng.randint(14, 34)
+function insideHeart(nx, ny) {
+  const x = nx * 1.15;
+  const y = ny * 1.15 + 0.15;
+  const a = x*x + y*y - 1;
+  return a*a*a - x*x*y*y*y <= 0;
+}
 
-        y += line_step
+function createHeart() {
+  ctx.font = "22px Arial";
 
-    img.save(output_path)
-    print(f"Сохранено: {output_path}")
+  const cx = W / 2;
+  const cy = H * 0.48;
+  const sx = W * 0.42;
+  const sy = H * 0.36;
 
-if __name__ == "__main__":
-    make_heart()
+  for (let y = H * 0.16; y < H * 0.86; y += 32) {
+    let segments = [];
+    let inside = false;
+    let begin = 0;
+
+    for (let x = W * 0.08; x < W * 0.92; x += 6) {
+      const nx = (x-cx)/sx;
+      const ny = -(y-cy)/sy;
+      const ok = insideHeart(nx,ny);
+
+      if (ok && !inside) {
+        inside = true;
+        begin = x;
+      }
+
+      if (!ok && inside) {
+        inside = false;
+        segments.push([begin,x]);
+      }
+    }
+
+    if (inside) segments.push([begin,W*0.92]);
+
+    for (const [left,right] of segments) {
+      let x = left + 5;
+
+      while (x < right - 80) {
+        const phrase = phrases[Math.floor(Math.random()*phrases.length)];
+        const width = ctx.measureText(phrase).width;
+
+        if (x+width > right) break;
+
+        words.push({
+          text: phrase,
+          x,
+          y,
+          color: colors[Math.floor(Math.random()*colors.length)]
+        });
+
+        x += width + 18 + Math.random()*15;
+      }
+    }
+  }
+}
+
+function render(timestamp) {
+  ctx.clearRect(0,0,W,H);
+
+  if (startTime === null) {
+    requestAnimationFrame(render);
+    return;
+  }
+
+  const elapsed = timestamp-startTime;
+  const progress = Math.min(elapsed/7000,1);
+  const pulse = 1 + Math.sin(timestamp/350)*0.012;
+
+  ctx.save();
+  ctx.translate(W/2,H*0.48);
+  ctx.scale(pulse,pulse);
+  ctx.translate(-W/2,-H*0.48);
+
+  ctx.font = "22px Arial";
+
+  words.forEach((word,i) => {
+    const alpha = Math.max(0,Math.min(1,(progress*words.length-i)/25));
+    if (alpha <= 0) return;
+
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = word.color;
+    ctx.fillText(word.text,word.x,word.y);
+  });
+
+  ctx.restore();
+  ctx.globalAlpha = 1;
+
+  requestAnimationFrame(render);
+}
+
+createHeart();
+requestAnimationFrame(render);
+
+document.getElementById("start").addEventListener("click",()=>{
+  if (startTime !== null) return;
+  startTime = performance.now();
+  document.getElementById("start").style.display = "none";
+});
+</script>
+</body>
+</html>
