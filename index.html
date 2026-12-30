@@ -3,190 +3,260 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#000000">
 <title>For You ❤️</title>
 
 <style>
-* { box-sizing: border-box; }
+* {
+  box-sizing: border-box;
+}
 
-body {
+html, body {
   margin: 0;
+  width: 100%;
+  height: 100%;
   background: #000;
-  min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   overflow: hidden;
   font-family: Arial, sans-serif;
 }
 
-main {
+body {
+  display: grid;
+  place-items: center;
+}
+
+.app {
   width: 100%;
+  height: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
 }
 
 canvas {
-  width: 100%;
-  max-width: 650px;
+  display: block;
+  width: min(100vw, 650px);
+  max-height: 82vh;
   height: auto;
-  max-height: 78vh;
 }
 
 button {
-  margin-top: 15px;
-  padding: 15px 45px;
-  border: 1px solid #963030;
+  margin-top: 12px;
+  padding: 14px 42px;
+  border: 1px solid #a82828;
   border-radius: 40px;
   background: #190707;
-  color: #be3430;
-  font-size: 17px;
+  color: #c93832;
+  font-size: 16px;
   letter-spacing: 2px;
   cursor: pointer;
+  box-shadow: 0 0 20px #571414;
+}
+
+button:active {
+  transform: scale(.96);
+}
+
+button.hidden {
+  display: none;
 }
 </style>
 </head>
 
 <body>
-<main>
-<canvas id="heart" width="1080" height="1350"></canvas>
-<button id="start">START ❤️</button>
-</main>
+<div class="app">
+  <canvas id="c" width="900" height="1080"></canvas>
+  <button id="start">START ❤️</button>
+</div>
 
 <script>
-const canvas = document.getElementById("heart");
+const canvas = document.getElementById("c");
 const ctx = canvas.getContext("2d");
 
-const phrases = [
-"I love you", "Я тебя люблю", "Я тебе кохаю",
-"Je t'aime", "Ich liebe dich", "Ti amo",
-"Eu te amo", "Seni seviyorum", "Kocham cię",
-"Ik hou van jou", "Jag älskar dig",
-"Anh yêu em", "Aku cinta kamu",
-"Σ' αγαπώ", "愛してる", "我爱你",
-"사랑해", "ฉันรักเธอ"
+const W = canvas.width;
+const H = canvas.height;
+
+const PHRASES = [
+  "I love you", "Я тебя люблю", "Я тебе кохаю",
+  "Je t'aime", "Ich liebe dich", "Ti amo",
+  "Eu te amo", "Seni seviyorum", "Kocham cię",
+  "Ik hou van jou", "Jag älskar dig", "Anh yêu em",
+  "Aku cinta kamu", "Σ' αγαπώ", "愛してる",
+  "我爱你", "사랑해", "ฉันรักเธ"
 ];
 
-const colors = [
-"#9b2626", "#be3430", "#782020",
-"#96847a", "#736964"
+const PALETTE = [
+  "#a82828",
+  "#c93832",
+  "#7d2020",
+  "#b89c8e",
+  "#8a7b74"
 ];
 
-const W = 1080;
-const H = 1350;
+function heartValue(nx, ny) {
+  const x = nx * 1.12;
+  const y = ny * 1.12 + 0.14;
+  const a = x*x + y*y - 1;
 
-let words = [];
+  return a*a*a - x*x*Math.pow(y,3);
+}
+
+const cx = W * 0.5;
+const cy = H * 0.47;
+const sx = W * 0.42;
+const sy = H * 0.36;
+
+function clockwiseAngle(x,y) {
+  const dx = x-cx;
+  const dy = y-cy;
+
+  let angle = Math.atan2(dx,-dy);
+
+  if (angle < 0) {
+    angle += Math.PI*2;
+  }
+
+  return angle;
+}
+
+ctx.font = "600 18px Arial, sans-serif";
+ctx.textBaseline = "top";
+
+const items = [];
+
+let seed = 1337;
+
+function rand() {
+  seed = (seed*1664525+1013904223) % 4294967296;
+  return seed/4294967296;
+}
+
+for (let y=H*0.16; y<H*0.86; y+=25) {
+  let x = W*0.08;
+
+  while (x<W*0.92) {
+    const phrase = PHRASES[
+      Math.floor(rand()*PHRASES.length)
+    ];
+
+    const width = ctx.measureText(phrase).width;
+    const midX = x+width*0.5;
+    const midY = y+9;
+
+    const nx = (midX-cx)/sx;
+    const ny = -(midY-cy)/sy;
+
+    const value = heartValue(nx,ny);
+
+    if (value<=0) {
+      const angle = clockwiseAngle(midX,midY);
+
+      const edgeProximity = Math.min(
+        1,
+        Math.abs(value)/1.4
+      );
+
+      items.push({
+        text: phrase,
+        x: x,
+        y: y,
+        color: PALETTE[
+          Math.floor(rand()*PALETTE.length)
+        ],
+        angle: angle,
+        edgeProximity: edgeProximity
+      });
+
+      x += width+10+rand()*14;
+    } else {
+      x += 10;
+    }
+  }
+}
+
+for (const item of items) {
+  const sweep = item.angle/(Math.PI*2);
+  const radialDelay = item.edgeProximity*0.22;
+
+  item.appearAt = Math.min(
+    0.96,
+    sweep*0.68+radialDelay
+  );
+}
+
+const DURATION = 7000;
+const HOLD = 1800;
+
 let started = false;
 let startTime = 0;
 
-function insideHeart(nx, ny) {
-  const x = nx * 1.15;
-  const y = ny * 1.15 + 0.15;
-  const a = x*x + y*y - 1;
-  return a*a*a - x*x*y*y*y <= 0;
-}
-
-function createHeart() {
-  const cx = W/2;
-  const cy = H*0.48;
-  const sx = W*0.42;
-  const sy = H*0.36;
-
-  ctx.font = "22px Arial";
-
-  for (let y=H*0.16; y<H*0.86; y+=32) {
-    let inside = false;
-    let begin = 0;
-    let segments = [];
-
-    for (let x=W*0.08; x<W*0.92; x+=6) {
-      const nx = (x-cx)/sx;
-      const ny = -(y-cy)/sy;
-      const ok = insideHeart(nx,ny);
-
-      if (ok && !inside) {
-        inside = true;
-        begin = x;
-      }
-
-      if (!ok && inside) {
-        inside = false;
-        segments.push([begin,x]);
-      }
-    }
-
-    if (inside) segments.push([begin,W*0.92]);
-
-    for (const [left,right] of segments) {
-      let x = left+5;
-
-      while (x<right-80) {
-        const phrase = phrases[Math.floor(Math.random()*phrases.length)];
-        const width = ctx.measureText(phrase).width;
-
-        if (x+width>right) break;
-
-        words.push({
-          text: phrase,
-          x: x,
-          y: y,
-          color: colors[Math.floor(Math.random()*colors.length)],
-          order: words.length
-        });
-
-        x += width+22;
-      }
-    }
-  }
-}
-
-function animate(time) {
-  ctx.clearRect(0,0,W,H);
+function render(now) {
+  ctx.fillStyle = "#000";
+  ctx.fillRect(0,0,W,H);
 
   if (!started) {
-    requestAnimationFrame(animate);
+    requestAnimationFrame(render);
     return;
   }
 
-  const progress = Math.min((time-startTime)/7000,1);
-  const pulse = 1+Math.sin(time/350)*0.012;
+  const elapsed = now-startTime;
+  const cycle = DURATION+HOLD;
+
+  const cycleTime = elapsed%cycle;
+
+  const progress = Math.min(
+    1,
+    cycleTime/DURATION
+  );
+
+  const completed = elapsed>=DURATION;
+
+  const pulse = completed
+    ? 1+Math.sin(now/350)*0.012
+    : 1;
 
   ctx.save();
-  ctx.translate(W/2,H*0.48);
+
+  ctx.translate(cx,cy);
   ctx.scale(pulse,pulse);
-  ctx.translate(-W/2,-H*0.48);
+  ctx.translate(-cx,-cy);
 
-  ctx.font = "22px Arial";
+  for (const item of items) {
+    if (progress<item.appearAt) continue;
 
-  for (const word of words) {
-    const alpha = Math.max(0,Math.min(1,
-      (progress*words.length-word.order)/30
-    ));
+    const localT = Math.min(
+      1,
+      (progress-item.appearAt)/0.08
+    );
 
-    if (alpha<=0) continue;
+    ctx.globalAlpha = localT;
+    ctx.fillStyle = item.color;
 
-    ctx.globalAlpha = alpha;
-    ctx.fillStyle = word.color;
-    ctx.fillText(word.text,word.x,word.y);
+    ctx.fillText(
+      item.text,
+      item.x,
+      item.y
+    );
   }
 
   ctx.restore();
   ctx.globalAlpha = 1;
 
-  requestAnimationFrame(animate);
+  requestAnimationFrame(render);
 }
 
-createHeart();
-requestAnimationFrame(animate);
-
-document.getElementById("start").onclick = function() {
+document.getElementById("start").addEventListener("click",()=>{
   if (started) return;
+
   started = true;
   startTime = performance.now();
-  this.style.display = "none";
-};
+
+  document.getElementById("start").classList.add("hidden");
+});
+
+requestAnimationFrame(render);
 </script>
 </body>
 </html>
