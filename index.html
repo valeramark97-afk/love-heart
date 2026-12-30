@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>For You ❤️</title>
+<title>Love ❤️</title>
 
 <style>
 * {
@@ -17,15 +17,14 @@ body {
     min-height: 100vh;
     background: #09090d;
     display: flex;
-    justify-content: center;
     align-items: center;
+    justify-content: center;
     overflow: hidden;
     font-family: Arial, sans-serif;
-    color: white;
 }
 
 .container {
-    width: min(90vw, 500px);
+    width: min(90vw, 480px);
     text-align: center;
 }
 
@@ -34,56 +33,41 @@ svg {
     overflow: visible;
 }
 
-.heart-outline {
+.heart {
+    transform-origin: 200px 185px;
+}
+
+.outline {
     fill: none;
-    stroke: #ff536b;
-    stroke-width: 3;
+    stroke: #ff526d;
+    stroke-width: 2;
     stroke-linecap: round;
     stroke-linejoin: round;
-
     stroke-dasharray: 1200;
     stroke-dashoffset: 1200;
-
-    animation: drawHeart 5s ease-in-out forwards;
+    animation: draw 5s linear forwards;
 }
 
-.heart-fill {
-    fill: #ff3659;
-    clip-path: inset(100% 0 0 0);
-    animation: fillHeart 3s ease-in-out 5s forwards;
+.fill {
+    fill: url(#stripes);
+    clip-path: inset(0 0 100% 0);
+    animation: fill 4s linear 5s forwards;
 }
 
-.heart-glow {
-    fill: #ff3659;
-    opacity: 0;
-    filter: blur(18px);
-    animation: glowHeart 1.5s ease-in-out 8s forwards;
-}
-
-@keyframes drawHeart {
+@keyframes draw {
     to {
         stroke-dashoffset: 0;
     }
 }
 
-@keyframes fillHeart {
-    from {
-        clip-path: inset(100% 0 0 0);
-    }
+@keyframes fill {
     to {
         clip-path: inset(0 0 0 0);
     }
 }
 
-@keyframes glowHeart {
-    to {
-        opacity: 0.25;
-    }
-}
-
-.heart-group {
-    transform-origin: 200px 200px;
-    animation: pulse 1.5s ease-in-out 8.5s infinite;
+.heart {
+    animation: pulse 1.8s ease-in-out 9s infinite;
 }
 
 @keyframes pulse {
@@ -91,28 +75,25 @@ svg {
         transform: scale(1);
     }
     50% {
-        transform: scale(1.045);
+        transform: scale(1.035);
     }
 }
 
 button {
-    margin-top: 30px;
-    padding: 13px 32px;
+    margin-top: 25px;
+    padding: 11px 28px;
     background: transparent;
-    border: 1px solid #ff536b;
+    border: 1px solid #ff526d;
     border-radius: 30px;
-    color: #ff7184;
-    font-size: 15px;
+    color: #ff7187;
     cursor: pointer;
-    transition: .3s;
+    font-size: 14px;
 }
 
 button:hover {
-    background: #ff536b;
+    background: #ff526d;
     color: white;
-    box-shadow: 0 0 25px #ff536b66;
 }
-
 </style>
 </head>
 
@@ -120,58 +101,69 @@ button:hover {
 
 <div class="container">
 
-    <svg viewBox="0 0 400 370">
+<svg viewBox="0 0 400 360">
 
-        <g class="heart-group">
+<defs>
 
-            <path
-                class="heart-glow"
-                d="M200 330
-                   C170 300 45 210 45 120
-                   C45 35 155 25 200 105
-                   C245 25 355 35 355 120
-                   C355 210 230 300 200 330 Z"
-            />
+    <path id="heartShape"
+        d="
+        M 110 270
+        C 65 225, 30 175, 30 120
+        C 30 55, 105 25, 160 65
+        C 180 80, 192 100, 200 115
+        C 208 100, 220 80, 240 65
+        C 295 25, 370 55, 370 120
+        C 370 175, 335 225, 290 270
+        C 250 310, 215 335, 200 345
+        C 185 335, 150 310, 110 270
+        Z
+        "
+    />
 
-            <path
-                class="heart-fill"
-                d="M200 330
-                   C170 300 45 210 45 120
-                   C45 35 155 25 200 105
-                   C245 25 355 35 355 120
-                   C355 210 230 300 200 330 Z"
-            />
+    <clipPath id="heartClip">
+        <use href="#heartShape"/>
+    </clipPath>
 
-            <path
-                class="heart-outline"
-                d="M200 105
-                   C245 25 355 35 355 120
-                   C355 210 230 300 200 330
-                   C170 300 45 210 45 120
-                   C45 35 155 25 200 105 Z"
-            />
+    <pattern id="stripes"
+        width="400"
+        height="9"
+        patternUnits="userSpaceOnUse">
 
-        </g>
+        <line
+            x1="0" y1="4"
+            x2="400" y2="4"
+            stroke="#ff526d"
+            stroke-width="1.5"
+        />
 
-    </svg>
+    </pattern>
 
-    <button onclick="restartAnimation()">Начать сначала</button>
+</defs>
+
+<g class="heart">
+
+    <!-- Заполнение горизонтальными линиями -->
+    <use
+        href="#heartShape"
+        class="fill"
+        clip-path="url(#heartClip)"
+    />
+
+    <!-- Контур -->
+    <use
+        href="#heartShape"
+        class="outline"
+    />
+
+</g>
+
+</svg>
+
+<button onclick="location.reload()">
+    Повторить анимацию
+</button>
 
 </div>
-
-<script>
-function restartAnimation() {
-    const elements = document.querySelectorAll(
-        '.heart-outline, .heart-fill, .heart-glow, .heart-group'
-    );
-
-    elements.forEach(element => {
-        element.style.animation = 'none';
-        void element.offsetWidth;
-        element.style.animation = '';
-    });
-}
-</script>
 
 </body>
 </html>
