@@ -1,169 +1,212 @@
 
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Love ❤️</title>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Love Heart</title>
 
-<style>
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-}
-
-body {
-    min-height: 100vh;
-    background: #09090d;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;
-    font-family: Arial, sans-serif;
-}
-
-.container {
-    width: min(90vw, 480px);
-    text-align: center;
-}
-
-svg {
-    width: 100%;
-    overflow: visible;
-}
-
-.heart {
-    transform-origin: 200px 185px;
-}
-
-.outline {
-    fill: none;
-    stroke: #ff526d;
-    stroke-width: 2;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    stroke-dasharray: 1200;
-    stroke-dashoffset: 1200;
-    animation: draw 5s linear forwards;
-}
-
-.fill {
-    fill: url(#stripes);
-    clip-path: inset(0 0 100% 0);
-    animation: fill 4s linear 5s forwards;
-}
-
-@keyframes draw {
-    to {
-        stroke-dashoffset: 0;
+  <style>
+    * {
+      box-sizing: border-box;
     }
-}
 
-@keyframes fill {
-    to {
-        clip-path: inset(0 0 0 0);
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      background: #000;
+      overflow: hidden;
     }
-}
 
-.heart {
-    animation: pulse 1.8s ease-in-out 9s infinite;
-}
-
-@keyframes pulse {
-    0%, 100% {
-        transform: scale(1);
+    body {
+      display: grid;
+      place-items: center;
     }
-    50% {
-        transform: scale(1.035);
+
+    canvas {
+      display: block;
+      width: min(100vw, 83.333vh);
+      height: auto;
+      max-height: 100vh;
     }
-}
-
-button {
-    margin-top: 25px;
-    padding: 11px 28px;
-    background: transparent;
-    border: 1px solid #ff526d;
-    border-radius: 30px;
-    color: #ff7187;
-    cursor: pointer;
-    font-size: 14px;
-}
-
-button:hover {
-    background: #ff526d;
-    color: white;
-}
-</style>
+  </style>
 </head>
 
 <body>
 
-<div class="container">
+<canvas id="c" width="900" height="1080"></canvas>
 
-<svg viewBox="0 0 400 360">
+<script>
+(() => {
+  const canvas = document.getElementById("c");
+  const ctx = canvas.getContext("2d");
 
-<defs>
+  const W = canvas.width;
+  const H = canvas.height;
 
-    <path id="heartShape"
-        d="
-        M 110 270
-        C 65 225, 30 175, 30 120
-        C 30 55, 105 25, 160 65
-        C 180 80, 192 100, 200 115
-        C 208 100, 220 80, 240 65
-        C 295 25, 370 55, 370 120
-        C 370 175, 335 225, 290 270
-        C 250 310, 215 335, 200 345
-        C 185 335, 150 310, 110 270
-        Z
-        "
-    />
+  const PHRASES = [
+    "I love you", "Я тебя люблю", "Я тобі кохаю", "Je t'aime",
+    "Ich liebe dich", "Ti amo", "Eu te amo", "Seni seviyorum",
+    "Kocham cię", "Ik hou van jou", "Jag älskar dig", "Anh yêu em",
+    "Aku cinta kamu", "Σ' αγαπώ", "愛してる", "我爱你",
+    "사랑해", "ฉันรักเธอ", "मैं तुमसे प्यार करता हूँ"
+  ];
 
-    <clipPath id="heartClip">
-        <use href="#heartShape"/>
-    </clipPath>
+  const PALETTE = [
+    "#9b2626",
+    "#bd3430",
+    "#731d1d",
+    "#a68e82",
+    "#7f7069"
+  ];
 
-    <pattern id="stripes"
-        width="400"
-        height="9"
-        patternUnits="userSpaceOnUse">
+  function heartValue(nx, ny) {
+    const x = nx * 1.12;
+    const y = ny * 1.12 + 0.14;
+    const a = x * x + y * y - 1;
 
-        <line
-            x1="0" y1="4"
-            x2="400" y2="4"
-            stroke="#ff526d"
-            stroke-width="1.5"
-        />
+    return a * a * a - x * x * Math.pow(y, 3);
+  }
 
-    </pattern>
+  const cx = W * 0.5;
+  const cy = H * 0.47;
+  const sx = W * 0.42;
+  const sy = H * 0.36;
 
-</defs>
+  // Движение по часовой стрелке
+  function clockwiseAngle(x, y) {
+    const dx = x - cx;
+    const dy = y - cy;
 
-<g class="heart">
+    let ang = Math.atan2(dx, -dy);
 
-    <!-- Заполнение горизонтальными линиями -->
-    <use
-        href="#heartShape"
-        class="fill"
-        clip-path="url(#heartClip)"
-    />
+    if (ang < 0) ang += Math.PI * 2;
 
-    <!-- Контур -->
-    <use
-        href="#heartShape"
-        class="outline"
-    />
+    return ang;
+  }
 
-</g>
+  // Стабильная случайная генерация
+  let seed = 2026;
 
-</svg>
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) % 4294967296;
+    return seed / 4294967296;
+  };
 
-<button onclick="location.reload()">
-    Повторить анимацию
-</button>
+  ctx.font = "600 18px system-ui, -apple-system, 'Segoe UI', sans-serif";
+  ctx.textBaseline = "top";
 
-</div>
+  // Формирование сердца из фраз
+  const items = [];
+  const lineStep = 24;
+
+  for (let y = H * 0.16; y < H * 0.86; y += lineStep) {
+    let x = W * 0.08;
+
+    while (x < W * 0.92) {
+      const phrase = PHRASES[
+        Math.floor(rand() * PHRASES.length)
+      ];
+
+      const w = ctx.measureText(phrase).width;
+      const midX = x + w * 0.5;
+      const midY = y + 9;
+
+      const nx = (midX - cx) / sx;
+      const ny = -(midY - cy) / sy;
+
+      const val = heartValue(nx, ny);
+
+      if (val <= 0) {
+        const angle = clockwiseAngle(midX, midY);
+
+        const depth = Math.min(
+          1,
+          Math.sqrt(Math.abs(val)) / 1.25
+        );
+
+        const isContour = depth < 0.28;
+
+        items.push({
+          text: phrase,
+          x,
+          y,
+          color: PALETTE[
+            Math.floor(rand() * PALETTE.length)
+          ],
+          angle,
+          depth,
+          isContour,
+          jitter: (rand() - 0.5) * 0.04
+        });
+
+        x += w + 10 + rand() * 14;
+      } else {
+        x += 10;
+      }
+    }
+  }
+
+  // Последовательность формирования
+  for (const it of items) {
+    const sweep = it.angle / (Math.PI * 2);
+
+    if (it.isContour) {
+      it.appearAt = sweep * 0.45 + it.jitter * 0.2;
+    } else {
+      const innerSweep =
+        0.45 + sweep * 0.35 + it.depth * 0.15;
+
+      it.appearAt = Math.min(
+        0.98,
+        Math.max(0.45, innerSweep + it.jitter)
+      );
+    }
+  }
+
+  // Настройки анимации
+  const DURATION = 5000;
+  const HOLD_FULL = 2000;
+
+  let startTime = null;
+
+  function render(now) {
+    if (!startTime) startTime = now;
+
+    const cycle = DURATION + HOLD_FULL;
+    const elapsed = (now - startTime) % cycle;
+
+    const progress =
+      elapsed < DURATION
+        ? elapsed / DURATION
+        : 1;
+
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, W, H);
+
+    for (const it of items) {
+      if (progress >= it.appearAt) {
+        const t = Math.min(
+          1,
+          (progress - it.appearAt) / 0.06
+        );
+
+        ctx.globalAlpha = t;
+        ctx.fillStyle = it.color;
+        ctx.fillText(it.text, it.x, it.y);
+      }
+    }
+
+    ctx.globalAlpha = 1;
+
+    requestAnimationFrame(render);
+  }
+
+  requestAnimationFrame(render);
+
+})();
+</script>
 
 </body>
 </html>
