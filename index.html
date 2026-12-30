@@ -1,0 +1,144 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Love ❤️</title>
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  background: #050005;
+  color: white;
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  overflow: hidden;
+  font-family: Arial, sans-serif;
+}
+
+.container {
+  text-align: center;
+  width: 100%;
+}
+
+h1 {
+  color: #ff4d85;
+  font-size: 30px;
+  margin-bottom: 25px;
+  text-shadow: 0 0 20px #ff174f;
+}
+
+#heart {
+  position: relative;
+  width: 340px;
+  height: 310px;
+  margin: auto;
+  transform: scale(0);
+  transition: transform 2s ease;
+}
+
+.word {
+  position: absolute;
+  color: #ff477e;
+  font-size: 11px;
+  white-space: nowrap;
+  text-shadow: 0 0 8px #ff174f;
+  opacity: 0;
+  animation: appear 1.5s forwards;
+}
+
+@keyframes appear {
+  to { opacity: 1; }
+}
+
+@keyframes pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.08); }
+}
+
+#heart.active {
+  transform: scale(1);
+  animation: pulse 1.5s infinite ease-in-out;
+}
+
+button {
+  margin-top: 30px;
+  padding: 15px 35px;
+  border: 1px solid #ff477e;
+  border-radius: 30px;
+  background: #ff174f;
+  color: white;
+  font-size: 17px;
+  cursor: pointer;
+  box-shadow: 0 0 20px #ff174f;
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+  <h1>Для тебя ❤️</h1>
+  <div id="heart"></div>
+  <button onclick="startLove()">Start ❤️</button>
+</div>
+
+<script>
+const heart = document.getElementById("heart");
+
+const phrases = [
+  "Я тебя люблю",
+  "I love you",
+  "Je t'aime",
+  "Te amo",
+  "Ich liebe dich",
+  "Ti amo",
+  "Я кохаю тебе",
+  "愛してる",
+  "사랑해",
+  "Eu te amo",
+  "Seni seviyorum",
+  "Я тебя обожаю",
+  "Люблю тебя",
+  "You are my love"
+];
+
+function startLove() {
+  heart.innerHTML = "";
+
+  const points = [];
+
+  for (let t = 0; t < Math.PI * 2; t += 0.045) {
+    const x = 16 * Math.pow(Math.sin(t), 3);
+    const y = -(13 * Math.cos(t) - 5 * Math.cos(2*t)
+      - 2 * Math.cos(3*t) - Math.cos(4*t));
+
+    points.push({
+      x: 170 + x * 8,
+      y: 145 + y * 8
+    });
+  }
+
+  points.forEach((point, i) => {
+    const word = document.createElement("span");
+    word.className = "word";
+    word.textContent = phrases[i % phrases.length];
+
+    word.style.left = point.x + "px";
+    word.style.top = point.y + "px";
+    word.style.animationDelay = (i * 0.025) + "s";
+
+    heart.appendChild(word);
+  });
+
+  heart.classList.add("active");
+}
+</script>
+</body>
+</html>
