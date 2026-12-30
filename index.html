@@ -1,144 +1,104 @@
+import math
+import random
+from PIL import Image, ImageDraw, ImageFont
 
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>My Love ❤️</title>
-<style>
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-}
+WIDTH, HEIGHT = 1080, 1350
+BG_COLOR = (0, 0, 0)
 
-body {
-  background: #050005;
-  color: white;
-  min-height: 100vh;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  overflow: hidden;
-  font-family: Arial, sans-serif;
-}
+PHRASES = [
+    "I love you", "Я тебя люблю", "Я тебе кохаю", "Je t'aime",
+    "Ich liebe dich", "Ti amo", "Eu te amo", "Seni seviyorum",
+    "Kocham cię", "Ik hou van jou", "Jag älskar dig", "Anh yêu em",
+    "Aku cinta kamu", "Σ' αγαπώ", "愛してる", "我爱你",
+    "사랑해", "ฉันรักเธอ", "मैं तुमसे प्यार करता हूँ",
+]
 
-.container {
-  text-align: center;
-  width: 100%;
-}
+PALETTE = [
+    (155, 38, 38),   # тёмно-красный
+    (190, 52, 48),   # приглушённый алый
+    (120, 32, 32),   # бордовый
+    (150, 132, 122), # серо-бежевый
+    (115, 105, 100), # тёмно-серый
+]
 
-h1 {
-  color: #ff4d85;
-  font-size: 30px;
-  margin-bottom: 25px;
-  text-shadow: 0 0 20px #ff174f;
-}
+def inside_heart(nx: float, ny: float) -> bool:
+    """
+    nx, ny — нормализованные координаты примерно в диапазоне [-1.3, 1.3].
+    ny направлена вверх для формулы, поэтому инвертируем Y при вызове.
+    """
+    x = nx * 1.15
+    y = ny * 1.15 + 0.15
+    a = x * x + y * y - 1.0
+    return (a * a * a - x * x * (y ** 3)) <= 0.0
 
-#heart {
-  position: relative;
-  width: 340px;
-  height: 310px;
-  margin: auto;
-  transform: scale(0);
-  transition: transform 2s ease;
-}
+def load_font(size: int):
+    # Подставьте путь к шрифту с поддержкой кириллицы/CJK/Indic/Thai при необходимости
+    candidates = [
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "C:/Windows/Fonts/arial.ttf",
+        "/System/Library/Fonts/Supplemental/Arial Unicode.ttf",
+    ]
+    for path in candidates:
+        try:
+            return ImageFont.truetype(path, size=size)
+        except OSError:
+            continue
+    return ImageFont.load_default()
 
-.word {
-  position: absolute;
-  color: #ff477e;
-  font-size: 11px;
-  white-space: nowrap;
-  text-shadow: 0 0 8px #ff174f;
-  opacity: 0;
-  animation: appear 1.5s forwards;
-}
+def make_heart(seed: int = 42, output_path: str = "heart_love.png"):
+    rng = random.Random(seed)
+    img = Image.new("RGB", (WIDTH, HEIGHT), BG_COLOR)
+    draw = ImageDraw.Draw(img)
 
-@keyframes appear {
-  to { opacity: 1; }
-}
+    font_size = 22
+    font = load_font(font_size)
+    line_step = int(font_size * 1.45)
 
-@keyframes pulse {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.08); }
-}
+    cx, cy = WIDTH / 2, HEIGHT * 0.48
+    scale_x = WIDTH * 0.42
+    scale_y = HEIGHT * 0.36
 
-#heart.active {
-  transform: scale(1);
-  animation: pulse 1.5s infinite ease-in-out;
-}
+    y = HEIGHT * 0.16
+    while y < HEIGHT * 0.86:
+        phrase = rng.choice(PHRASES)
+        bbox = draw.textbbox((0, 0), phrase, font=font)
+        text_w = bbox[2] - bbox[0]
 
-button {
-  margin-top: 30px;
-  padding: 15px 35px;
-  border: 1px solid #ff477e;
-  border-radius: 30px;
-  background: #ff174f;
-  color: white;
-  font-size: 17px;
-  cursor: pointer;
-  box-shadow: 0 0 20px #ff174f;
-}
-</style>
-</head>
+        # Ищем непрерывные горизонтальные сегменты внутри сердца на текущей строке
+        segments = []
+        in_seg = False
+        seg_start = 0
+        step_x = 12
+        for x in range(int(WIDTH * 0.08), int(WIDTH * 0.92), step_x):
+            nx = (x - cx) / scale_x
+            ny = -(y - cy) / scale_y
+            ok = inside_heart(nx, ny)
+            if ok and not in_seg:
+                in_seg = True
+                seg_start = x
+            elif not ok and in_seg:
+                in_seg = False
+                segments.append((seg_start, x))
+        if in_seg:
+            segments.append((seg_start, int(WIDTH * 0.92)))
 
-<body>
-<div class="container">
-  <h1>Для тебя ❤️</h1>
-  <div id="heart"></div>
-  <button onclick="startLove()">Start ❤️</button>
-</div>
+        for start_x, end_x in segments:
+            seg_w = end_x - start_x
+            if seg_w < text_w * 0.7:
+                continue
+            x = start_x + rng.randint(0, max(1, int(seg_w - text_w)))
+            while x + text_w <= end_x:
+                color = rng.choice(PALETTE)
+                draw.text((x, y), phrase, fill=color, font=font)
+                phrase = rng.choice(PHRASES)
+                bbox = draw.textbbox((0, 0), phrase, font=font)
+                text_w = bbox[2] - bbox[0]
+                x += text_w + rng.randint(14, 34)
 
-<script>
-const heart = document.getElementById("heart");
+        y += line_step
 
-const phrases = [
-  "Я тебя люблю",
-  "I love you",
-  "Je t'aime",
-  "Te amo",
-  "Ich liebe dich",
-  "Ti amo",
-  "Я кохаю тебе",
-  "愛してる",
-  "사랑해",
-  "Eu te amo",
-  "Seni seviyorum",
-  "Я тебя обожаю",
-  "Люблю тебя",
-  "You are my love"
-];
+    img.save(output_path)
+    print(f"Сохранено: {output_path}")
 
-function startLove() {
-  heart.innerHTML = "";
-
-  const points = [];
-
-  for (let t = 0; t < Math.PI * 2; t += 0.045) {
-    const x = 16 * Math.pow(Math.sin(t), 3);
-    const y = -(13 * Math.cos(t) - 5 * Math.cos(2*t)
-      - 2 * Math.cos(3*t) - Math.cos(4*t));
-
-    points.push({
-      x: 170 + x * 8,
-      y: 145 + y * 8
-    });
-  }
-
-  points.forEach((point, i) => {
-    const word = document.createElement("span");
-    word.className = "word";
-    word.textContent = phrases[i % phrases.length];
-
-    word.style.left = point.x + "px";
-    word.style.top = point.y + "px";
-    word.style.animationDelay = (i * 0.025) + "s";
-
-    heart.appendChild(word);
-  });
-
-  heart.classList.add("active");
-}
-</script>
-</body>
-</html>
+if __name__ == "__main__":
+    make_heart()
